@@ -25,9 +25,13 @@ def _clock_cycles(num_batches: int, num_partitions: int) -> Iterable[List[Tuple[
     Each schedule is a list of tuples. Each tuple contains the index of micro-batch and the index of partition.
     This function should yield schedules for each clock cycle.
     '''
-    # BEGIN_HW5_2_1
-    raise NotImplementedError("Schedule Generation Not Implemented Yet")
-    # END_HW5_2_1
+    for k in range(num_batches + num_partitions - 1):
+        step: List[Tuple[int, int]] = []
+        for i in range(num_batches):
+            j = k - i
+            if 0 <= j < num_partitions:
+                step.append((i, j))
+        yield step
 
 class Pipe(nn.Module):
     def __init__(
@@ -52,9 +56,12 @@ class Pipe(nn.Module):
         
         Please note that you should put the result on the last device. Putting the result on the same device as input x will lead to pipeline parallel training failing.
         '''
-        # BEGIN_HW5_2_2
-        raise NotImplementedError("Pipeline Parallel Not Implemented Yet")
-        # END_HW5_2_2
+        microbatches = list(torch.split(x, self.split_size, dim=0))
+        m, n = len(microbatches), len(self.partitions)
+        for schedule_step in _clock_cycles(m, n):
+            self.compute(microbatches, schedule_step)
+        out = torch.cat(microbatches, dim=0).to(self.devices[-1])
+        return out
 
     def compute(self, batches, schedule: List[Tuple[int, int]]) -> None:
         '''Compute the micro-batches in parallel.
@@ -68,7 +75,15 @@ class Pipe(nn.Module):
         partitions = self.partitions
         devices = self.devices
 
-        # BEGIN_HW5_2_2
-        raise NotImplementedError("Pipeline Parallel Not Implemented Yet")
-        # END_HW5_2_2
+        for (i, j) in schedule:
+            batch_ij = batches[i].to(devices[j])
+            part = partitions[j]
+            self.in_queues[j].put(Task(lambda p=part, b=batch_ij: p(b)))
+        for (i, j) in schedule:
+            ok, payload = self.out_queues[j].get()
+            if not ok:
+                _, exc_val, _ = payload
+                raise exc_val
+            _, batch_out = payload
+            batches[i] = batch_out
 

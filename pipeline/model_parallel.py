@@ -12,7 +12,7 @@ from transformers.modeling_outputs import (
 from transformers import AutoConfig, GPT2Model, GPT2PreTrainedModel
 
 from .pipe import Pipe
-from .partition import WithDevice, _retrieve_device
+from .partition import WithDevice
 from .model import GPT2ModelCustom, GPT2LMHeadModelCustom
 
 class ExtractFirstItem(nn.Module):
@@ -22,27 +22,38 @@ class ExtractFirstItem(nn.Module):
     def forward(self, x):
         return x[0]
 
+
+class MoveToDevice(nn.Module):
+    """No learnable params; wrap with WithDevice so split sees the right device."""
+
+    def __init__(self, device):
+        super().__init__()
+        self._device = torch.device(device)
+
+    def forward(self, x):
+        return x.to(self._device)
+
+
 class GPT2ModelParallel(GPT2ModelCustom):
     def __init__(self, config):
         super().__init__(config)
 
     def _prepare_pipeline_parallel(self, split_size=1):
-        '''
-        Prepare the model for pipeline parallelism.
+        """Stack decoder blocks in `nn.Sequential` with tuple->hidden extraction; wrap in `Pipe`."""
 
-        Hint:
-        1. Enable self.pipeline_parallel
-        2. Construct an nn.Sequential module for the transformer layers (self.h).
-        3. Use Pipe to parallelize the transformer layers.
-
-        Please note that when implementing _prepare_pipeline_parallel, you would want to define the nn.Sequential module to extract useful values from the returned tuple. GPT2Block returns a tuple, not a tensor. 
-        You should construct nn.Sequential using GPT2Block modules. Notice that each block returns multiple values but you will only need the hidden states.
-        '''
-
-        # BEGIN_HW5_2_3
-        pipe = None
-        raise NotImplementedError("Pipeline Parallel Not Implemented Yet")
-        # END_HW5_2_3
+        self.pipeline_parallel = True
+        mods = []
+        prev_dev = None
+        for i in range(len(self.h)):
+            block = self.h[i]
+            dev = next(block.parameters()).device
+            if prev_dev is not None and dev != prev_dev:
+                mods.append(WithDevice(MoveToDevice(dev), dev))
+            mods.append(block)
+            mods.append(WithDevice(ExtractFirstItem(), dev))
+            prev_dev = dev
+        seq = nn.Sequential(*mods)
+        pipe = Pipe(seq, split_size=split_size)
         self.h_pp = pipe
 
 class GPT2LMHeadModelParallel(GPT2LMHeadModelCustom):

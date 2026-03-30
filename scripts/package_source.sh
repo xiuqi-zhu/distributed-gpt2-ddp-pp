@@ -4,9 +4,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${ROOT_DIR}/dist"
 TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
-OUT_FILE="${OUT_DIR}/llmsys_hw5_submission_${TIMESTAMP}.zip"
+OUT_FILE="${OUT_DIR}/distributed-gpt2-ddp-pp_${TIMESTAMP}.zip"
 
 mkdir -p "${OUT_DIR}"
+mkdir -p "${ROOT_DIR}/submit_figures"
 
 cd "${ROOT_DIR}"
 zip -r "${OUT_FILE}" \
@@ -21,11 +22,11 @@ zip -r "${OUT_FILE}" \
   submit_figures \
   -x "*/__pycache__/*" \
      "*.pyc" \
-      "tests/model*_gradients.pth" \
+     "tests/model*_gradients.pth" \
      ".git/*" \
      ".venv/*" \
      ".pytest_cache/*" \
      "workdir/*" \
      "dist/*"
 
-echo "Created submission zip: ${OUT_FILE}"
+echo "Created archive: ${OUT_FILE}"

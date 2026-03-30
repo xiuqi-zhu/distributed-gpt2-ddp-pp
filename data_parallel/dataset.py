@@ -14,9 +14,7 @@ class Partition():
     
     def __getitem__(self, index):
         '''Given index, get the data according to the partitioned index'''
-        # BEGIN_HW5_1_1
-        raise NotImplementedError("Data Parallel Not Implemented Yet")
-        # END_HW5_1_1
+        return self.data[self.index[index]]
 
 class DataPartitioner():
     def __init__(self, data, sizes=[0.7, 0.2, 0.1], seed=1234):
@@ -28,18 +26,24 @@ class DataPartitioner():
         1. Create indices and use `rng` to shuffle indices
         2. Create different partitions of indices according to `sizes` and store in `self.partitions`
         '''
-        # BEGIN_HW5_1_1
-        raise NotImplementedError("Data Parallel Not Implemented Yet")
-        # END_HW5_1_1
+        n = len(data)
+        indices = list(range(n))
+        rng.shuffle(indices)
+        fracs = [s / sum(sizes) for s in sizes]
+        lengths = [int(f * n) for f in fracs]
+        for i in range(n - sum(lengths)):
+            lengths[i % len(lengths)] += 1
+        start = 0
+        for ln in lengths:
+            self.partitions.append(indices[start : start + ln])
+            start += ln
 
     def use(self, partition):
         ''' Return a simple dataset class `Partiton` by original data and partitioned indices
 
         Just one line of code. Think it simply.
         '''
-        # BEGIN_HW5_1_1
-        raise NotImplementedError("Data Parallel Not Implemented Yet")
-        # END_HW5_1_1
+        return Partition(self.data, self.partitions[partition])
 
 def partition_dataset(rank, world_size, dataset, batch_size=128, collate_fn=None):
     """ Partitioning training dataset of the Machine Translation
@@ -53,6 +57,10 @@ def partition_dataset(rank, world_size, dataset, batch_size=128, collate_fn=None
     3. Get the current partition dataset given `rank`, use the `use` function in DataPartitioner
     4. Wrap the dataset with `DataLoader`, remember to customize the `collate_fn`
     """
-    # BEGIN_HW5_1
-    raise NotImplementedError("Data Parallel Not Implemented Yet")
-    # END_HW5_1
+    per_device_bsz = max(1, batch_size // world_size)
+    fracs = [1.0 / world_size] * world_size
+    partitioner = DataPartitioner(dataset, sizes=fracs)
+    subset = partitioner.use(rank)
+    return DataLoader(
+        subset, batch_size=per_device_bsz, shuffle=False, collate_fn=collate_fn
+    )

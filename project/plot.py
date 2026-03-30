@@ -6,7 +6,7 @@ def plot(means, stds, labels, fig_name):
     fig, ax = plt.subplots()
     ax.bar(np.arange(len(means)), means, yerr=stds,
            align='center', alpha=0.5, ecolor='red', capsize=10, width=0.6)
-    ax.set_ylabel('GPT2 Execution Time (Second)')
+    ax.set_ylabel('Time (seconds)')
     ax.set_xticks(np.arange(len(means)))
     ax.set_xticklabels(labels)
     ax.yaxis.grid(True)
@@ -14,10 +14,8 @@ def plot(means, stds, labels, fig_name):
     plt.savefig(fig_name)
     plt.close(fig)
 
-# Fill the data points here
 if __name__ == '__main__':
-    # Example placeholder values - replace with actual benchmark results
-    # Data Parallel comparison
+    # Placeholder bars; prefer scripts/run_benchmarks.py for measured plots.
     single_mean, single_std = 10.0, 0.5  # Single GPU training time
     device0_mean, device0_std = 6.0, 0.3  # GPU0 training time with 2 GPUs
     device1_mean, device1_std = 6.0, 0.3  # GPU1 training time with 2 GPUs

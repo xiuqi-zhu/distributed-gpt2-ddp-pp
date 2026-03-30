@@ -31,9 +31,11 @@ def average_gradients(model):
     2. Use `torch.distributed` package and call the reduce fucntion to aggregate the gradients of all the parameters
     3. Average the gradients over the world_size (total number of devices)
     '''
-    # BEGIN_HW5_1_2
-    raise NotImplementedError("Data Parallel Not Implemented Yet")
-    # END_HW5_1_2
+    ws = dist.get_world_size()
+    for p in model.parameters():
+        if p.grad is not None:
+            dist.all_reduce(p.grad.data, op=dist.ReduceOp.SUM)
+            p.grad.data.div_(ws)
 
 def setup(rank, world_size, backend):
     '''Setup Process Group
@@ -41,9 +43,11 @@ def setup(rank, world_size, backend):
     1. Set the environment variables `MASTER_ADDR` as `localhost` or `127.0.0.1`  and `MASTER_PORT` as `11868`
     2. Use `torch.distributed` to init the process group
     '''
-    # BEGIN_HW5_1_2
-    raise NotImplementedError("Data Parallel Not Implemented Yet")
-    # END_HW5_1_2
+    os.environ["MASTER_ADDR"] = "127.0.0.1"
+    os.environ["MASTER_PORT"] = "11868"
+    dist.init_process_group(
+        backend=backend, init_method="env://", rank=rank,         world_size=world_size
+    )
 
 
 def run_dp(
@@ -190,15 +194,26 @@ if __name__ == '__main__':
 
     processes = []
 
-    '''Create Process to start distributed training
-
-    Hint:
-    1. You can use Process from torch.multiprocessing to define the process
-    2. You should start the processes to work and terminate resources properly
-    '''
-    # BEGIN_HW5_1_3
-    world_size = None  # TODO: Define the number of GPUs
-    backend = None  # TODO: Define your backend for communication, we suggest using 'nccl'
-
-    raise NotImplementedError("Data Parallel Not Implemented Yet")
-    # END_HW5_1_3
+    world_size = args.world_size
+    backend = "nccl" if torch.cuda.is_available() else "gloo"
+    for rank in range(world_size):
+        p = Process(
+            target=run_dp,
+            args=(
+                rank,
+                world_size,
+                backend,
+                args.dataset,
+                args.model_max_length,
+                args.n_epochs,
+                args.batch_size,
+                args.learning_rate,
+                args.benchmark_only,
+                args.max_batches,
+                args.pytest,
+            ),
+        )
+        p.start()
+        processes.append(p)
+    for p in processes:
+        p.join()

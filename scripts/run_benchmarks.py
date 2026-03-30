@@ -82,7 +82,7 @@ def bar_plot(values, labels, ylabel, title, out_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run HW5 benchmarks and emit summary + figures.")
+    parser = argparse.ArgumentParser(description="Run DP/PP benchmarks and write summary JSON + figures.")
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--python", type=str, default=str(Path(__file__).resolve().parents[1] / ".venv/bin/python"))
     parser.add_argument("--epochs", type=int, default=3)

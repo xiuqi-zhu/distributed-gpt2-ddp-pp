@@ -1,4 +1,7 @@
 __pycache__
+.pytest_cache
 slurm*
 workdir
+dist
 tests/model*.pth
+.cursor
